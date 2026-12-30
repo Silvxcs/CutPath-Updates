@@ -63,6 +63,15 @@ jobs:
           }
           & $csc /nologo /target:winexe /platform:x64 /langversion:5 /optimize+ /codepage:65001 /out:check/CutPath.exe /win32icon:check/CutPath.ico @refArgs check/CutPath.cs
           if ($LASTEXITCODE -ne 0 -or !(Test-Path 'check/CutPath.exe')) { throw 'Compilação inválida. Release não publicada.' }
+      - name: Autoteste de dados e migração
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content 'dist/update.json' -Raw | ConvertFrom-Json).version
+          if ([version]$version -ge [version]'2.3.0') {
+            $test = Start-Process -FilePath (Join-Path (Get-Location) 'check/CutPath.exe') -ArgumentList '--self-test' -Wait -PassThru -WindowStyle Hidden
+            if ($test.ExitCode -ne 0) { throw 'Autoteste de dados falhou. Release não publicada.' }
+          }
       - name: Publicar release
         shell: pwsh
         env:
